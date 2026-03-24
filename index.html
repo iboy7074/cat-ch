@@ -529,6 +529,56 @@
             color: #25d366;
             margin-top: 4px;
         }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 360px;
+        }
+
+        .modal-header {
+            font-size: 18px;
+            font-weight: 600;
+            color: #111b21;
+            margin-bottom: 16px;
+        }
+        
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .modal-btn {
+            padding: 8px 16px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .btn-cancel {
+            background: #f0f2f5;
+            color: #54656f;
+        }
+
+        .btn-add {
+            background: #128c7e;
+            color: white;
+        }
     </style>
 </head>
 <body>
@@ -588,6 +638,9 @@
                     </div>
                 </div>
                 <div class="header-actions">
+                    <button onclick="showAddContactModal()" title="Add Contact">
+                        <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+                    </button>
                     <button onclick="logout()" title="Logout">
                         <svg viewBox="0 0 24 24"><path d="M16 17v-3H9v-4h7V7l5 5-5 5M14 2a2 2 0 012 2v2h-2V4H5v16h9v-2h2v2a2 2 0 01-2 2H5a2 2 0 01-2-2V4a2 2 0 012-2h9z"/></svg>
                     </button>
@@ -642,6 +695,25 @@
                         <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
                     </button>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="addContactModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">Add New Contact</div>
+            <div class="form-group">
+                <label>Name</label>
+                <input type="text" id="newContactName" placeholder="Contact Name">
+            </div>
+            <div class="form-group">
+                <label>Phone Number</label>
+                <input type="tel" id="newContactPhone" placeholder="+1234567890">
+            </div>
+            <div class="error-msg" id="addContactError"></div>
+            <div class="modal-actions">
+                <button class="modal-btn btn-cancel" onclick="closeAddContactModal()">Cancel</button>
+                <button class="modal-btn btn-add" onclick="addContact()">Add</button>
             </div>
         </div>
     </div>
@@ -877,6 +949,51 @@
                 contacts = await res.json();
             } catch (err) {
                 contacts = JSON.parse(JSON.stringify(defaultContacts));
+            }
+        }
+
+        function showAddContactModal() {
+            document.getElementById('addContactModal').style.display = 'flex';
+            document.getElementById('newContactName').value = '';
+            document.getElementById('newContactPhone').value = '';
+            document.getElementById('addContactError').textContent = '';
+        }
+
+        function closeAddContactModal() {
+            document.getElementById('addContactModal').style.display = 'none';
+        }
+
+        async function addContact() {
+            const name = document.getElementById('newContactName').value.trim();
+            const contactPhone = document.getElementById('newContactPhone').value.trim();
+            
+            if (!name || !contactPhone) {
+                document.getElementById('addContactError').textContent = 'Please fill in all fields';
+                return;
+            }
+            
+            try {
+                const res = await fetch('/api/contacts', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        userPhone: currentUser.phone,
+                        name,
+                        contactPhone
+                    })
+                });
+                const data = await res.json();
+                
+                if (!data.success) {
+                    document.getElementById('addContactError').textContent = data.error;
+                    return;
+                }
+                
+                closeAddContactModal();
+                await loadContacts();
+                renderChatList();
+            } catch (err) {
+                document.getElementById('addContactError').textContent = 'Error adding contact';
             }
         }
 
